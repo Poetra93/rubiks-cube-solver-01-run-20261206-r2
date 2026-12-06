@@ -423,7 +423,7 @@ function solveCube(start) {
 
 function solveOne(start) {
   let sol = solveCube(start);
-  if (sol === null) { cubeNodeLimit = 12000000; sol = solveCube(start); }
+  if (sol === null) { cubeNodeLimit = 30000000; sol = solveCube(start); }
   return sol;
 }
 
