@@ -340,20 +340,30 @@ function solveCube(start) {
     const maxD2 = best === null ? 14 : bestLen - 1 - d1;
     if (maxD2 < 0) return;
     const r = attempt(() => dfs2(cp, ep, sp, maxD2, -1, []), cap);
-    if (r.kind === "found" && d1 + r.moves.length < bestLen) {
-      bestLen = d1 + r.moves.length;
-      best = p1.concat(r.moves);
+    if (r.kind === "found") {
       // Ratchet this leaf: a fixed-depth DFS returns the first solution
       // at or under the bound, not the leaf's shortest, so retry it at
-      // strictly tighter bounds until it fails (minimal for this leaf).
-      for (;;) {
-        const d2 = bestLen - 1 - d1;
-        if (d2 < 0) break;
-        const r2 = attempt(() => dfs2(cp, ep, sp, d2, -1, []), cap);
-        if (r2.kind === "found" && d1 + r2.moves.length < bestLen) {
-          bestLen = d1 + r2.moves.length;
-          best = p1.concat(r2.moves);
-        } else break;
+      // strictly tighter bounds. Worth doing for leaves that already
+      // beat the best, and for near misses (within 2) that may beat it
+      // once ratcheted down.
+      let cur = r.moves;
+      if (d1 + cur.length < bestLen || d1 + cur.length <= bestLen + 2) {
+        for (;;) {
+          const d2 = cur.length - 1;
+          if (d2 < 0) break;
+          const r2 = attempt(() => dfs2(cp, ep, sp, d2, -1, []), cap);
+          if (r2.kind === "found" && r2.moves.length < cur.length) {
+            cur = r2.moves;
+            if (d1 + cur.length < bestLen) {
+              bestLen = d1 + cur.length;
+              best = p1.concat(cur);
+            }
+          } else break;
+        }
+      }
+      if (d1 + cur.length < bestLen) {
+        bestLen = d1 + cur.length;
+        best = p1.concat(cur);
       }
     }
   };
