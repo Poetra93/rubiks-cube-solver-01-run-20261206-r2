@@ -247,7 +247,7 @@ function buildTables() {
 let nodesUsed = 0;      // nodes used for the current cube
 let nodeDeadline = 0;   // abort when nodesUsed reaches this (attempt or cube cap)
 let aborted = false;    // set when a deadline was hit
-let cubeNodeLimit = 8000000;
+let cubeNodeLimit = 12000000;
 
 function h1(tw, fl, sl) {
   const a = TWSL_P[tw * 495 + sl], b = FLSL_P[fl * 495 + sl];
@@ -260,6 +260,7 @@ function h2(cp, ep, sp) {
 
 const ORDER_FWD = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 const ORDER_REV = [17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+const ORDER_POW = [1, 4, 7, 10, 13, 16, 0, 3, 6, 9, 12, 15, 2, 5, 8, 11, 14, 17];
 
 // Phase-1 DFS. onFound(path) -> true to stop enumeration.
 function dfs1(tw, fl, sl, depth, prevFace, path, onFound, order) {
@@ -395,7 +396,7 @@ function solveCube(start) {
   // Improvement: more leaves at d1min, then d1min+1, then d1min+2, then a
   // decorrelated set from the reversed move order.
   if (nodesUsed < cubeNodeLimit) {
-    const depths = [[d1min, 250, 1500000, ORDER_FWD], [d1min + 1, 250, 1500000, ORDER_FWD], [d1min + 2, 150, 1200000, ORDER_FWD], [d1min, 150, 1200000, ORDER_REV], [d1min + 1, 150, 1200000, ORDER_REV]];
+    const depths = [[d1min, 250, 1500000, ORDER_FWD], [d1min + 1, 250, 1500000, ORDER_FWD], [d1min + 2, 150, 1200000, ORDER_FWD], [d1min, 150, 1200000, ORDER_REV], [d1min + 1, 150, 1200000, ORDER_REV], [d1min, 150, 1200000, ORDER_POW], [d1min + 1, 150, 1200000, ORDER_POW]];
     for (const [d, n, cap, ord] of depths) {
       if (nodesUsed >= cubeNodeLimit) break;
       if (best !== null && d >= bestLen) break;
@@ -447,7 +448,7 @@ function main() {
       const text = fs.readFileSync(cubePath, "utf8").trim();
       const cube = fromFacelets(text);
       if (cube !== null) {
-        cubeNodeLimit = 8000000;
+        cubeNodeLimit = 12000000;
         const moves = solveOne(cube);
         if (moves !== null) {
           const check = cloneCube(cube); applyMoves(check, moves);
