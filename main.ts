@@ -400,15 +400,21 @@ function solveOne(start) {
 }
 
 // ---------- main ----------
+// The harness stages the /input and /output mounts: under the process
+// driver they arrive as MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR, under
+// docker they are the real /input and /output. Same paths on both
+// executions, so this is not a source of variation.
+const INPUT_DIR = process.env.MAKEFUN_INPUT_DIR ?? "/input";
+const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 function main() {
   buildTables();
   let ids = ["i001", "i002", "i003", "i004", "i005", "i006", "i007", "i008", "i009", "i010"];
   try {
-    const listed = fs.readdirSync("/input").filter((n) => /^i\d{3}$/.test(n)).sort();
+    const listed = fs.readdirSync(INPUT_DIR).filter((n) => /^i\d{3}$/.test(n)).sort();
     if (listed.length > 0) ids = listed;
   } catch { /* keep default list */ }
   for (const id of ids) {
-    const cubePath = path.join("/input", id, "cube.txt");
+    const cubePath = path.join(INPUT_DIR, id, "cube.txt");
     let sol = [];
     try {
       const text = fs.readFileSync(cubePath, "utf8").trim();
@@ -422,7 +428,7 @@ function main() {
         }
       }
     } catch { /* leave sol empty rather than crash the whole run */ }
-    const outDir = path.join("/output", id);
+    const outDir = path.join(OUTPUT_DIR, id);
     fs.mkdirSync(outDir, { recursive: true });
     fs.writeFileSync(path.join(outDir, "solution.txt"), sol.map((m) => MOVE_NAME[m]).join(" "), "utf8");
   }
