@@ -343,6 +343,18 @@ function solveCube(start) {
     if (r.kind === "found" && d1 + r.moves.length < bestLen) {
       bestLen = d1 + r.moves.length;
       best = p1.concat(r.moves);
+      // Ratchet this leaf: a fixed-depth DFS returns the first solution
+      // at or under the bound, not the leaf's shortest, so retry it at
+      // strictly tighter bounds until it fails (minimal for this leaf).
+      for (;;) {
+        const d2 = bestLen - 1 - d1;
+        if (d2 < 0) break;
+        const r2 = attempt(() => dfs2(cp, ep, sp, d2, -1, []), cap);
+        if (r2.kind === "found" && d1 + r2.moves.length < bestLen) {
+          bestLen = d1 + r2.moves.length;
+          best = p1.concat(r2.moves);
+        } else break;
+      }
     }
   };
 
