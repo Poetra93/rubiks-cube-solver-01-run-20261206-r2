@@ -247,7 +247,7 @@ function buildTables() {
 let nodesUsed = 0;      // nodes used for the current cube
 let nodeDeadline = 0;   // abort when nodesUsed reaches this (attempt or cube cap)
 let aborted = false;    // set when a deadline was hit
-let cubeNodeLimit = 4000000;
+let cubeNodeLimit = 8000000;
 
 function h1(tw, fl, sl) {
   const a = TWSL_P[tw * 495 + sl], b = FLSL_P[fl * 495 + sl];
@@ -360,21 +360,21 @@ function solveCube(start) {
   };
 
   // Initial best: first leaves at d1min, phase-2 up to 14 moves.
-  for (const p1 of enumerate(d1min, 40, 600000)) {
+  for (const p1 of enumerate(d1min, 80, 1000000)) {
     const g1 = cloneCube(start); applyMoves(g1, p1);
-    tryLeaf(p1, g1, 400000);
+    tryLeaf(p1, g1, 600000);
     if (nodesUsed >= cubeNodeLimit) break;
     if (best !== null && bestLen <= d1min + 11) break;
   }
   // Improvement: more leaves at d1min, then d1min+1, then d1min+2.
   if (nodesUsed < cubeNodeLimit) {
-    const depths = [[d1min, 120, 900000], [d1min + 1, 120, 900000], [d1min + 2, 80, 700000]];
+    const depths = [[d1min, 250, 1500000], [d1min + 1, 250, 1500000], [d1min + 2, 150, 1200000]];
     for (const [d, n, cap] of depths) {
       if (nodesUsed >= cubeNodeLimit) break;
       if (best !== null && d >= bestLen) break;
       for (const p1 of enumerate(d, n, cap)) {
         const g1 = cloneCube(start); applyMoves(g1, p1);
-        tryLeaf(p1, g1, 150000);
+        tryLeaf(p1, g1, 250000);
         if (nodesUsed >= cubeNodeLimit) break;
       }
     }
@@ -420,7 +420,7 @@ function main() {
       const text = fs.readFileSync(cubePath, "utf8").trim();
       const cube = fromFacelets(text);
       if (cube !== null) {
-        cubeNodeLimit = 4000000;
+        cubeNodeLimit = 8000000;
         const moves = solveOne(cube);
         if (moves !== null) {
           const check = cloneCube(cube); applyMoves(check, moves);
