@@ -258,20 +258,24 @@ function h2(cp, ep, sp) {
   return a > b ? a : b;
 }
 
+const ORDER_FWD = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+const ORDER_REV = [17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+
 // Phase-1 DFS. onFound(path) -> true to stop enumeration.
-function dfs1(tw, fl, sl, depth, prevFace, path, onFound) {
+function dfs1(tw, fl, sl, depth, prevFace, path, onFound, order) {
   if (aborted) return true;
   nodesUsed++;
   if (nodesUsed >= nodeDeadline) { aborted = true; return true; }
   const h = h1(tw, fl, sl);
   if (h > depth) return false;
   if (depth === 0) return h === 0 ? onFound(path) : false;
-  for (let m = 0; m < 18; m++) {
+  for (let oi = 0; oi < 18; oi++) {
+    const m = order[oi];
     const face = (m / 3) | 0;
     if (face === prevFace) continue;
     if (OPP[face] === prevFace && face < prevFace) continue;
     path.push(m);
-    if (dfs1(TWIST_M[tw * 18 + m], FLIP_M[fl * 18 + m], SLICE_M[sl * 18 + m], depth - 1, face, path, onFound)) return true;
+    if (dfs1(TWIST_M[tw * 18 + m], FLIP_M[fl * 18 + m], SLICE_M[sl * 18 + m], depth - 1, face, path, onFound, order)) return true;
     path.pop();
   }
   return false;
@@ -323,7 +327,7 @@ function solveCube(start) {
   for (let d = h1(tw0, fl0, sl0); d <= 12; d++) {
     const r = attempt(() => {
       let found = false;
-      dfs1(tw0, fl0, sl0, d, -1, [], () => { found = true; return true; });
+      dfs1(tw0, fl0, sl0, d, -1, [], () => { found = true; return true; }, ORDER_FWD);
       return found || null;
     }, 500000);
     if (r.kind === "found") { d1min = d; break; }
@@ -369,13 +373,13 @@ function solveCube(start) {
   };
 
   // Enumerate phase-1 leaves at a given depth (up to maxLeaves, node-capped).
-  const enumerate = (depth, maxLeaves, cap) => {
+  const enumerate = (depth, maxLeaves, cap, order) => {
     const leaves = [];
     attempt(() => {
       dfs1(tw0, fl0, sl0, depth, -1, [], (p) => {
         leaves.push(p.slice());
         return leaves.length >= maxLeaves;
-      });
+      }, order || ORDER_FWD);
       return true;
     }, cap);
     return leaves;
@@ -388,15 +392,16 @@ function solveCube(start) {
     if (nodesUsed >= cubeNodeLimit) break;
     if (best !== null && bestLen <= d1min + 11) break;
   }
-  // Improvement: more leaves at d1min, then d1min+1, then d1min+2.
+  // Improvement: more leaves at d1min, then d1min+1, then d1min+2, then a
+  // decorrelated set from the reversed move order.
   if (nodesUsed < cubeNodeLimit) {
-    const depths = [[d1min, 250, 1500000], [d1min + 1, 250, 1500000], [d1min + 2, 150, 1200000]];
-    for (const [d, n, cap] of depths) {
+    const depths = [[d1min, 250, 1500000, ORDER_FWD], [d1min + 1, 250, 1500000, ORDER_FWD], [d1min + 2, 150, 1200000, ORDER_FWD], [d1min, 150, 1200000, ORDER_REV], [d1min + 1, 150, 1200000, ORDER_REV]];
+    for (const [d, n, cap, ord] of depths) {
       if (nodesUsed >= cubeNodeLimit) break;
       if (best !== null && d >= bestLen) break;
-      for (const p1 of enumerate(d, n, cap)) {
+      for (const p1 of enumerate(d, n, cap, ord)) {
         const g1 = cloneCube(start); applyMoves(g1, p1);
-        tryLeaf(p1, g1, 250000);
+        tryLeaf(p1, g1, 500000);
         if (nodesUsed >= cubeNodeLimit) break;
       }
     }
